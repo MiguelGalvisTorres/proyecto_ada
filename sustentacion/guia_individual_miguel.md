@@ -3,22 +3,32 @@
 - **Repositorio:** https://github.com/MiguelGalvisTorres/proyecto_ada
 - **Rama:** `sustentacion-galvis`
 - **Función modificada:** `src/bandidos.py::sucesiva()`
-- **Alcance:** 20 candidatas iniciales, según la autorización del profesor confirmada por Miguel. La regla 3 divide esas candidatas en dos listas de 10. La regla 1 puede visitar configuraciones vecinas adicionales.
+- **Alcance:** las 20 candidatas autorizadas por el profesor, según confirmó Miguel. Las tres reglas operan dentro de ese conjunto. La regla 1 solo prueba vecinas que también pertenezcan a las 20 y acepta la primera mejora; la regla 3 divide las 20 en dos listas de 10; las reglas 2 y 3 evalúan solo a sus dos finalistas sobre las 100.
+
+## Ruta rápida para 30 minutos
+
+La prioridad es dejar las tres evidencias completas. Ejecuta en este orden:
+
+1. **Regla 2** — sus dos finalistas ya están en la caché de la grupal: termina en segundos.
+2. **Regla 3** — su segunda finalista necesita unas 90 generaciones: 2–3 minutos.
+3. **Regla 1** — como máximo evalúa 20 configuraciones, no 35 vecinas por pasada: 5–8 minutos con la caché que ya tienes.
+
+Después de cada regla: captura, celda C y celda D. No borres la sesión.
 
 ## Recorrido en Colab
 
 Usa el mismo notebook de la grupal y añade estas cuatro celdas al final.
 
-- Si tu sesión de la grupal sigue activa, empieza por la celda A. Reutiliza el modelo que ya está cargado.
+- Si tu sesión de la grupal sigue activa, **detén la corrida anterior** y empieza por la celda A. Reutiliza el modelo que ya está cargado.
 - Para una sesión nueva: activa T4, ejecuta el bloque 1 de instalación del notebook entregado, reinicia la sesión y continúa con la celda A.
 
 Orden de trabajo:
 
 1. Ejecuta **A** una vez para preparar el código, el modelo, la caché y los datos.
-2. En **B**, selecciona `REGLA = 1` y espera a que termine toda la regla.
+2. En **B**, selecciona `REGLA = 2` y espera a que termine toda la regla.
 3. Toma la captura del bloque final y súbela con **C**.
 4. Ejecuta **D** para hacer commit y push de esa corrida.
-5. Repite B, C y D con `REGLA = 2` y después con `REGLA = 3`.
+5. Repite B, C y D con `REGLA = 3` y después con `REGLA = 1`.
 
 La caché se lee y amplía en la misma ubicación de Drive que usaste en la grupal:
 
@@ -26,7 +36,7 @@ La caché se lee y amplía en la misma ubicación de Drive que usaste en la grup
 Mi unidad/ADA_Oraculo/sustentacion_grupal_galvis/cache_oraculo.json
 ```
 
-La identidad y el orden de las 20 candidatas están fijados en `datos/experimento_grupal_galvis.json`. Las rondas usan la matriz original de 10 instancias; la comparación final y todas las vecinas de la regla 1 se evalúan sobre las **100 instancias de búsqueda**.
+La identidad y el orden de las 20 candidatas están fijados en `datos/experimento_grupal_galvis.json`. Las rondas usan la matriz original de 10 instancias; la comparación final y las vecinas autorizadas de la regla 1 se evalúan sobre las **100 instancias de búsqueda**. La caché se lee y amplía en esa misma ubicación.
 
 ## Celda A · Preparación
 
@@ -91,6 +101,13 @@ CACHE_INDIVIDUAL = Path(
 if not CACHE_INDIVIDUAL.exists():
     raise FileNotFoundError(f"Carga la caché ampliada de la grupal en {CACHE_INDIVIDUAL}")
 
+# Validar el JSON antes de que el oráculo lo abra y conservar un respaldo.
+cache_previo_ind = json.loads(CACHE_INDIVIDUAL.read_text(encoding="utf-8"))
+respaldo_cache_ind = CACHE_INDIVIDUAL.with_name("cache_oraculo_respaldo.json")
+if not respaldo_cache_ind.exists():
+    respaldo_cache_ind.write_text(json.dumps(cache_previo_ind), encoding="utf-8")
+print("Respuestas en la caché de Drive:", len(cache_previo_ind))
+
 # La variable `modelo` ya existe si vienes de la grupal en la misma sesión.
 modelo_ind = globals().get("modelo")
 if modelo_ind is None:
@@ -136,7 +153,7 @@ Debe mostrar **20 × 10, 14 aciertos**, además de 100 instancias para la evalua
 
 ## Celda B · Ejecutar una regla completa y guardar su resultado
 
-Cambia únicamente `REGLA` entre corridas. La regla 1 examina hasta 35 vecinas por paso sobre 100 instancias cada una y repite mientras encuentre una mejora estricta. La caché conserva las respuestas para reanudar una ejecución interrumpida.
+Cambia únicamente `REGLA` entre corridas. La regla 1 recorre como máximo las 20 configuraciones autorizadas y acepta la primera vecina que mejore; no explora las 35 combinaciones del catálogo. Las reglas 2 y 3 evalúan solo a sus dos finalistas. Las configuraciones ya completas en la caché se leen directamente, sin llamar al modelo, y una configuración incompleta genera únicamente sus pares faltantes.
 
 ```python
 from datetime import datetime, timezone
@@ -161,7 +178,7 @@ resultado_ind["fecha_utc"] = datetime.now(timezone.utc).isoformat(timespec="seco
 resultado_ind["estado"] = "completa"
 
 descripciones_ind = {
-    1: "Mejora de una ranura hasta que ningún cambio mejore",
+    1: "Primera mejora de una ranura dentro de las 20 candidatas",
     2: "Dos finalistas y comparación sobre 100",
     3: "Dos listas de 10 y comparación de sus ganadoras",
 }
@@ -179,7 +196,9 @@ texto_ind = "\n".join([
     f"Configuración devuelta: {indices_ind}",
     f"Temperatura: {resultado_ind['config']['temperatura']:.1f}",
     f"Precisión sobre las 100 instancias de búsqueda: {resultado_ind['precision_100']:.1%} ({resultado_ind['aciertos']}/100)",
-    f"Candidatas iniciales autorizadas: {resultado_ind['candidatas']}",
+    f"Alcance autorizado: {resultado_ind['candidatas']} candidatas ({resultado_ind['alcance']})",
+    f"Política de la regla 1: {resultado_ind['politica_regla1'] or 'no aplica'}",
+    f"Configuraciones distintas evaluadas sobre 100: {resultado_ind['configuraciones_evaluadas_100']}",
     f"Instancias de la matriz de rondas: {resultado_ind['instancias_eliminacion']}",
     f"Modelo: {meta_ind['modelo']} | Semilla del oráculo: {meta_ind['semilla_oraculo']}",
     f"Semilla de eliminación: {meta_ind['seed_eliminacion']} | n0: {meta_ind['n0']} | eta: {meta_ind['eta']}",
@@ -290,6 +309,23 @@ print("Corrida publicada en: https://github.com/MiguelGalvisTorres/proyecto_ada/
 
 Repite B, C y D con la siguiente regla. Si la sesión se corta, vuelve a ejecutar A y la regla pendiente: el oráculo recupera de Drive las respuestas que alcanzó a guardar.
 
+### Si no tienes token de GitHub a mano
+
+No pierdas tiempo creándolo durante la sustentación. Ejecuta la celda B y la C, y descarga los tres archivos de la corrida:
+
+```python
+from google.colab import files
+
+for archivo in (
+    SALIDAS_INDIVIDUAL / f"salida_regla{resultado_ind['regla']}.txt",
+    SALIDAS_INDIVIDUAL / f"detalle_regla{resultado_ind['regla']}.json",
+    SALIDAS_INDIVIDUAL / "capturas" / f"regla{resultado_ind['regla']}.png",
+):
+    files.download(str(archivo))
+```
+
+Luego se copian a `sustentacion/` y se suben desde el repositorio local, que ya tiene la credencial de tu computador. La rama debe quedar con las tres salidas y las tres capturas.
+
 ## Qué entregar
 
 - Enlace: **https://github.com/MiguelGalvisTorres/proyecto_ada**
@@ -301,7 +337,7 @@ La caché queda en Drive. `.gitignore` la excluye del árbol de la rama individu
 
 ## Cómo explicar cada cambio
 
-**Regla 1:** «Después de la eliminación, pruebo las 35 vecinas que cambian una sola ranura. Todas se comparan con las mismas 100 instancias. Acepto la mejor mejora estricta y repito hasta que ninguna vecina mejore. La precisión aumenta en cada movimiento aceptado, por lo que no hay ciclos».
+**Regla 1:** «Después de la eliminación, pruebo cambios de una sola ranura entre las 20 candidatas autorizadas. Cada una se mide sobre las mismas 100 instancias. Acepto la primera que suba la precisión y repito desde allí hasta que ninguna vecina autorizada suba. La precisión aumenta en cada movimiento aceptado, así que no hay ciclos. Al restringir el vecindario a las 20 candidatas, la regla evalúa como máximo 20 configuraciones y cabe en el tiempo de la sustentación».
 
 **Regla 2:** «La eliminación conserva dos finalistas. Los evalúo sobre las 100 instancias y devuelvo el de mayor precisión. En empate, conservo el de menor índice en la lista original».
 

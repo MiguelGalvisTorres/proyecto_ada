@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import unittest
 
 from src.bandidos import ResultadoBandido, sucesiva
+from src.cache_oraculo import clave_cache
 
 
 RANURAS = ("rol", "estrategia", "formato", "estilo", "cierre")
@@ -25,6 +26,7 @@ class OraculoControlado:
 
     def __init__(self, aciertos):
         self.aciertos = aciertos
+        self.nombre_modelo = "oraculo-controlado-de-pruebas"
         self.cache = {}
         self.llamadas = []
 
@@ -32,11 +34,11 @@ class OraculoControlado:
         indices = tuple(cfg[r] for r in RANURAS)
         self.llamadas.append((indices, len(instancias), semilla))
         limite = self.aciertos(indices)
-        claves = [(indices, x["id"], semilla) for x in instancias]
-        for clave in claves:
-            self.cache.setdefault(clave, int(clave[1] < limite))
+        claves = [clave_cache(self.nombre_modelo, cfg, x, semilla) for x in instancias]
+        for clave, instancia in zip(claves, instancias):
+            self.cache.setdefault(clave, [int(instancia["id"] < limite), None, ""])
         return SimpleNamespace(
-            precision=sum(self.cache[c] for c in claves) / len(claves),
+            precision=sum(self.cache[c][0] for c in claves) / len(claves),
             n=len(claves),
         )
 
@@ -67,10 +69,10 @@ class TestSucesiva(unittest.TestCase):
             (4, 2, 0, 0, 0): 45,  # El empate no constituye una mejora.
         }
         o = OraculoControlado(lambda c: valores.get(c, 0))
-        configs = [config(0, 0, 0, 0, 0), config(7, 0, 0, 0, 0)]
+        configs = [config(*indices) for indices in valores]
         antes = copy.deepcopy(configs)
         r = sucesiva(
-            [[1] * 10, [0] * 10], regla=1, configs=configs,
+            [[1] * 10] + [[0] * 10 for _ in configs[1:]], regla=1, configs=configs,
             oraculo=o, busqueda=BUSQUEDA,
         )
         self.assertEqual(configs, antes)
@@ -80,26 +82,65 @@ class TestSucesiva(unittest.TestCase):
         for anterior, siguiente in zip(r["mejoras"], r["mejoras"][1:]):
             self.assertEqual(sum(anterior["config"][s] != siguiente["config"][s] for s in RANURAS), 1)
         vistos = {c for c, _, _ in o.llamadas}
-        for j in range(5):
-            for opcion in range(8):
-                vecino = [3, 2, 0, 0, 0]
-                vecino[j] = opcion
-                self.assertIn(tuple(vecino), vistos)
-                self.assertLessEqual(valores.get(tuple(vecino), 0), 45)
+        for vecino in valores:
+            if sum(a != b for a, b in zip(vecino, (3, 2, 0, 0, 0))) == 1:
+                self.assertIn(vecino, vistos)
+                self.assertLessEqual(valores[vecino], 45)
+        self.assertTrue(vistos <= set(valores))
         self.assertEqual(len(vistos), len(o.llamadas))
         self.assertTrue(all(n == 100 and seed == 1 for _, n, seed in o.llamadas))
         self.assertEqual(r["consultas_nuevas"], 100 * len(vistos))
 
     def test_regla1_termina_en_meseta_y_reutiliza_respuestas_al_reanudar(self):
         o = OraculoControlado(lambda c: 0)
-        args = dict(regla=1, configs=[config(0, 0, 0, 0, 0)], oraculo=o, busqueda=BUSQUEDA)
-        primera = sucesiva([[0] * 10], **args)
-        segunda = sucesiva([[0] * 10], **args)
+        configs = MANIFIESTO["configuraciones"]
+        args = dict(regla=1, configs=configs, oraculo=o, busqueda=BUSQUEDA)
+        primera = sucesiva([[0] * 10 for _ in configs], **args)
+        segunda = sucesiva([[0] * 10 for _ in configs], **args)
         self.assertEqual(len(primera["mejoras"]), 1)
-        self.assertEqual(len(primera["evaluaciones_100"]), 36)
-        self.assertEqual(primera["consultas_nuevas"], 3600)
+        self.assertEqual(len(primera["evaluaciones_100"]), 15)
+        self.assertEqual(primera["consultas_nuevas"], 1500)
         self.assertEqual(segunda["consultas_nuevas"], 0)
         self.assertEqual(primera["config"], segunda["config"])
+
+    def test_regla1_acepta_la_primera_mejora_sin_barrer_vecinas_restantes(self):
+        configs = [config(0, 0, 0, 0, 0), config(1, 0, 0, 0, 0),
+                   config(2, 0, 0, 0, 0), config(0, 1, 0, 0, 0)]
+        valores = {(0, 0, 0, 0, 0): 5, (1, 0, 0, 0, 0): 10,
+                   (2, 0, 0, 0, 0): 20, (0, 1, 0, 0, 0): 99}
+        o = OraculoControlado(lambda c: valores[c])
+        r = sucesiva([[1] * 10] + [[0] * 10] * 3, regla=1, configs=configs,
+                     oraculo=o, busqueda=BUSQUEDA)
+        self.assertEqual([x["precision_100"] for x in r["mejoras"]], [0.05, 0.10, 0.20])
+        self.assertEqual(r["config"], configs[2])
+        self.assertEqual([x[0] for x in o.llamadas], list(valores)[:3])
+        self.assertLessEqual(r["configuraciones_evaluadas_100"], len(configs))
+        self.assertEqual(r["politica_regla1"], "primera_mejora_en_subespacio")
+
+    def test_regla2_lee_ambos_finalistas_de_cache_sin_llamar_al_oraculo(self):
+        configs = MANIFIESTO["configuraciones"]
+        o = OraculoControlado(lambda c: 9 if c[0] == 1 else 8)
+        for cfg in configs[:2]:
+            o.evaluar(cfg, BUSQUEDA)
+        o.llamadas.clear()
+        r = sucesiva([[0] * 10 for _ in configs], regla=2, configs=configs,
+                     oraculo=o, busqueda=BUSQUEDA)
+        self.assertEqual(r["config"], configs[1])
+        self.assertEqual(r["precision_100"], 0.09)
+        self.assertEqual(r["consultas_nuevas"], 0)
+        self.assertEqual(o.llamadas, [])
+
+    def test_regla3_reutiliza_cache_completa_y_genera_solo_90_pares_faltantes(self):
+        configs = MANIFIESTO["configuraciones"]
+        o = OraculoControlado(lambda c: 20 if c == (0, 3, 0, 0, 0) else 8)
+        o.evaluar(configs[0], BUSQUEDA)
+        o.evaluar(configs[10], BUSQUEDA[:10])
+        o.llamadas.clear()
+        r = sucesiva([[0] * 10 for _ in configs], regla=3, configs=configs,
+                     oraculo=o, busqueda=BUSQUEDA)
+        self.assertEqual(r["config"], configs[10])
+        self.assertEqual(r["consultas_nuevas"], 90)
+        self.assertEqual(o.llamadas, [((0, 3, 0, 0, 0), 100, 1)])
 
     def test_regla2_compara_los_dos_finalistas_sobre_100(self):
         for K in (2, 4, 5, 20):

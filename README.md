@@ -9,9 +9,12 @@
 ## Sustentación individual · Galvis
 
 Rama **`sustentacion-galvis`**. La función `src/bandidos.py::sucesiva()` recibe
-`regla=1`, `2` o `3`. Las 20 candidatas iniciales autorizadas y las 10 instancias
+`regla=1`, `2` o `3`. Las 20 candidatas autorizadas y las 10 instancias
 de las rondas están fijadas en `datos/experimento_grupal_galvis.json`; la precisión
 final y las mejoras de la regla 1 se calculan sobre las **100 instancias de búsqueda**.
+La regla 1 acepta la primera mejora entre vecinas pertenecientes a esas 20 candidatas;
+las reglas 2 y 3 evalúan solo sus dos finalistas. Las 100 respuestas ya cacheadas
+se leen directamente y las incompletas generan únicamente los pares faltantes.
 
 Las [celdas de ejecución, capturas y publicación](sustentacion/guia_individual_miguel.md)
 se añaden al notebook entregado. Reutilizan en Drive la caché ampliada de la grupal.

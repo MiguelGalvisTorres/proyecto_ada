@@ -75,7 +75,8 @@ def sucesiva(
 
     Para la individual, configs identifica esas filas, busqueda contiene las
     100 instancias oficiales y oraculo evalúa las configuraciones completas:
-    1: mejora estricta por cambios de una ranura hasta un óptimo local;
+    1: primera mejora por cambios de una ranura dentro de configs, hasta que
+       ninguna vecina de ese conjunto autorizado mejore;
     2: conserva dos finalistas y compara su precisión sobre las 100;
     3: divide las candidatas en dos listas y compara sus ganadoras sobre 100.
     Las reglas devuelven un dict con config, precision_100 y las trazas.
@@ -183,6 +184,11 @@ def sucesiva(
             conteos=conteos,
         )
 
+    try:
+        from src.cache_oraculo import clave_cache
+    except ImportError:  # bandidos.py importado con src/ directamente en sys.path
+        from cache_oraculo import clave_cache
+
     cache_antes = len(getattr(oraculo, "cache", {}))
     precisiones = {}
     evaluaciones = []
@@ -192,15 +198,32 @@ def sucesiva(
         # Este memo evita repetir también la lectura de una configuración completa.
         indices = tuple(cfg[r] for r in ranuras)
         if indices not in precisiones:
-            r = oraculo.evaluar(
-                dict(cfg), busqueda, semilla=semilla,
-                desc=f"Regla {regla} · {indices}",
-            )
-            if r.n != 100 or not math.isfinite(r.precision) or not 0 <= r.precision <= 1:
-                raise ValueError("El oráculo debe devolver una precisión válida sobre 100")
-            aciertos = round(r.precision * 100)
-            if not math.isclose(r.precision, aciertos / 100, abs_tol=1e-12):
-                raise ValueError("La precisión debe corresponder a aciertos enteros de 100")
+            nombre_modelo = getattr(oraculo, "nombre_modelo", None)
+            cache = getattr(oraculo, "cache", {})
+            claves = [
+                clave_cache(nombre_modelo, cfg, x, semilla) for x in busqueda
+            ] if nombre_modelo else []
+            faltantes = sum(clave not in cache for clave in claves) if claves else None
+            if verbose and faltantes is not None:
+                print(f"  {indices}: caché {100 - faltantes}/100, "
+                      f"generaciones pendientes {faltantes}", flush=True)
+            if faltantes == 0:
+                # Las reglas 2 y 3 suelen encontrar sus finalistas ya cacheados.
+                # Leer los 100 resultados reales directamente evita llamar al modelo.
+                valores = [cache[clave][0] for clave in claves]
+                if any(valor not in (0, 1) for valor in valores):
+                    raise ValueError("La caché debe contener recompensas 0/1")
+                aciertos = sum(int(valor) for valor in valores)
+            else:
+                r = oraculo.evaluar(
+                    dict(cfg), busqueda, semilla=semilla,
+                    desc=f"Regla {regla} · {indices}",
+                )
+                if r.n != 100 or not math.isfinite(r.precision) or not 0 <= r.precision <= 1:
+                    raise ValueError("El oráculo debe devolver una precisión válida sobre 100")
+                aciertos = round(r.precision * 100)
+                if not math.isclose(r.precision, aciertos / 100, abs_tol=1e-12):
+                    raise ValueError("La precisión debe corresponder a aciertos enteros de 100")
             precisiones[indices] = aciertos / 100
             evaluaciones.append({
                 "config": dict(cfg), "precision_100": aciertos / 100,
@@ -220,26 +243,24 @@ def sucesiva(
     mejoras = [{"config": dict(actual), "precision_100": precision}]
 
     if regla == 1:
-        # Mejor mejora: examinar los 5 * 7 vecinos del punto actual. Las vecinas
-        # pueden estar fuera de las candidatas iniciales; temperatura sigue fija.
+        # Primera mejora dentro del subespacio autorizado. Mantener el orden
+        # original de configs hace reproducible el camino. El memo asegura que
+        # se evalúen como máximo K configuraciones distintas sobre las 100.
+        if verbose:
+            print(f"Regla 1: primera mejora, vecindario restringido a {K} candidatas.", flush=True)
         while True:
-            mejor_vecina = actual
-            mejor_precision = precision
-            for ranura in ranuras:
-                for opcion in range(8):
-                    if opcion == actual[ranura]:
-                        continue
-                    vecina = dict(actual)
-                    vecina[ranura] = opcion
-                    p = evaluar_100(vecina)
-                    if p > mejor_precision:
-                        mejor_vecina, mejor_precision = vecina, p
-            if mejor_precision <= precision:
-                break
-            actual, precision = mejor_vecina, mejor_precision
-            mejoras.append({"config": dict(actual), "precision_100": precision})
-            if verbose:
-                print(f"Mejora aceptada: {actual} -> {precision:.1%}", flush=True)
+            for vecina in configs:
+                if sum(vecina[r] != actual[r] for r in ranuras) != 1:
+                    continue
+                p = evaluar_100(vecina)
+                if p > precision:
+                    actual, precision = dict(vecina), p
+                    mejoras.append({"config": dict(actual), "precision_100": precision})
+                    if verbose:
+                        print(f"Mejora aceptada: {actual} -> {precision:.1%}", flush=True)
+                    break  # Aceptar ahora y buscar desde la nueva configuración.
+            else:
+                break  # Ninguna vecina del conjunto autorizado mejoró.
 
     return {
         "regla": regla,
@@ -248,6 +269,9 @@ def sucesiva(
         "aciertos": round(precision * 100),
         "n": 100,
         "candidatas": K,
+        "alcance": "configuraciones_recibidas",
+        "politica_regla1": "primera_mejora_en_subespacio" if regla == 1 else None,
+        "configuraciones_evaluadas_100": len(evaluaciones),
         "instancias_eliminacion": n,
         "seed_eliminacion": seed,
         "semilla_oraculo": semilla,

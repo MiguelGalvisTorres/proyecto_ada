@@ -5,7 +5,7 @@
   "seed_eliminacion": 0,
   "n0": 1,
   "eta": 2,
-  "alcance_individual": "20 candidatas iniciales; autorización del profesor confirmada por Miguel.",
+  "alcance_individual": "Subespacio de 20 candidatas autorizado por el profesor, según confirmó Miguel; las tres reglas operan dentro de este conjunto.",
   "sha256_datos_visibles": "b50a6c384807b2a95e9e178339a3a91188467658d25108efa3bb23ec22415936",
   "sha256_matriz": "c285881cc0c808d2860aef7edf6f0a8f76fb92d459ff445d1275e42840d5293b",
   "ids_instancias_eliminacion": ["322", "445", "480", "541", "546", "553", "601", "603", "611", "747"],
