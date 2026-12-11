@@ -196,8 +196,9 @@ texto_ind = "\n".join([
     f"Configuración devuelta: {indices_ind}",
     f"Temperatura: {resultado_ind['config']['temperatura']:.1f}",
     f"Precisión sobre las 100 instancias de búsqueda: {resultado_ind['precision_100']:.1%} ({resultado_ind['aciertos']}/100)",
-    f"Alcance autorizado: {resultado_ind['candidatas']} candidatas ({resultado_ind['alcance']})",
-    f"Política de la regla 1: {resultado_ind['politica_regla1'] or 'no aplica'}",
+    f"Alcance: {resultado_ind['candidatas']} candidatas autorizadas",
+    "Política de la regla 1: primera mejora dentro de las 20 candidatas"
+    if REGLA == 1 else "Política de la regla 1: no aplica",
     f"Configuraciones distintas evaluadas sobre 100: {resultado_ind['configuraciones_evaluadas_100']}",
     f"Instancias de la matriz de rondas: {resultado_ind['instancias_eliminacion']}",
     f"Modelo: {meta_ind['modelo']} | Semilla del oráculo: {meta_ind['semilla_oraculo']}",
