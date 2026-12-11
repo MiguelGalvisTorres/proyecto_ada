@@ -1,0 +1,13 @@
+# Librerías de Python del proyecto
+transformers
+accelerate
+bitsandbytes>=0.46.1
+nltk
+spacy
+emoji
+langdetect
+immutabledict
+matplotlib
+tqdm
+# torch ya viene instalado en Colab
+# open-instruct se clona desde GitHub en la celda 1 del notebook del curso
