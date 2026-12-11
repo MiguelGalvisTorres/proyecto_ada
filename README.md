@@ -16,9 +16,10 @@ La regla 1 acepta la primera mejora entre vecinas pertenecientes a esas 20 candi
 las reglas 2 y 3 evalúan solo sus dos finalistas. Las 100 respuestas ya cacheadas
 se leen directamente y las incompletas generan únicamente los pares faltantes.
 
-Las [celdas de ejecución, capturas y publicación](sustentacion/guia_individual_miguel.md)
-se añaden al notebook entregado. Reutilizan en Drive la caché ampliada de la grupal.
-Cada corrida completa guarda `sustentacion/salida_reglaN.txt`, su detalle y su captura.
+Las corridas completas quedaron registradas en `sustentacion/salida_regla1.txt`,
+`sustentacion/salida_regla2.txt` y `sustentacion/salida_regla3.txt`, con sus capturas
+en `sustentacion/capturas/` y el detalle de cada evaluación en
+`sustentacion/detalle_reglaN.json`.
 
 Pruebas locales: `python -B -m unittest discover -s tests -v`.
 
