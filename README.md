@@ -1,6 +1,6 @@
 # Entrega Proyecto Oráculo · Grupo G01
 
-**Universidad Nacional de Colombia Sede Manizales**
+**Universidad Nacional de Colombia · Sede Manizales**
 **Facultad de Administración · Administración de Sistemas Informáticos**
 **Análisis y Diseño de Algoritmos · 2026-2**
 
@@ -8,78 +8,77 @@
 
 ## Qué es el proyecto
 
-El proyecto busca una configuración de cinco instrucciones (rol, estrategia, formato, estilo y cierre) para que una IA cumpla reglas estrictas. Cada instrucción tiene 8 opciones, así que hay 32 768 configuraciones posibles. Como cada prueba cuesta GPU, no se pueden probar todas: hay que buscar una buena configuración con pocas consultas.
+El proyecto busca una configuración de cinco instrucciones (rol, estrategia, formato, estilo y cierre) para que un modelo de lenguaje cumpla reglas estrictas de formato. Cada ranura tiene 8 opciones, así que hay 8^5 = 32 768 configuraciones. Cada evaluación cuesta tiempo de GPU, de modo que el problema es encontrar una buena configuración gastando pocas consultas.
 
-El informe explica la formalización, la dificultad del problema, los algoritmos y los resultados. La presentación resume el trabajo para la sustentación.
+El informe formaliza el problema, demuestra su NP-dureza por reducción desde Cobertura Máxima, deduce la función de eficiencia del algoritmo exacto, T = Θ(k^m · n · ρ), y de las heurísticas, y compara lo medido con lo que predice la teoría.
 
-## Contenido de la carpeta
+## Contenido
 
 | Ruta | Qué es |
 |---|---|
-| informe/informe_proyecto_ada.pdf | Informe final sencillo, 10 páginas. |
+| informe/informe_proyecto_ada.pdf | Informe final (19 páginas). |
 | informe/informe_proyecto_ada.docx | Informe editable. |
 | sustentacion/sustentacion.pdf | Presentación de 14 diapositivas. |
-| sustentacion/sustentacion.pptx | Presentación editable con notas. |
+| sustentacion/sustentacion.pptx | Presentación editable con notas del orador. |
 | entrega.json | Configuración final: G01, semana 9, (1, 6, 1, 4, 7). |
-| src/exacto.py | Algoritmo exacto en subespacio. |
-| src/coordenadas.py | Búsqueda por coordenadas. |
-| src/bandidos.py | Uniforme, UCB1 y Successive Halving. |
-| src/cache_oraculo.py | Utilidad para leer la caché. |
-| experimentos/ | Envoltorios para ejecutar los experimentos. |
-| resultados/ | CSV resumen y figura del experimento de 5 tamaños. |
+| notebook/proyecto_oraculo_G01.ipynb | Notebook de Colab: búsqueda por coordenadas, validación, entrega y experimento de 5 tamaños. |
+| src/exacto.py | Algoritmo exacto: enumeración exhaustiva en un subespacio de k^5 configuraciones. |
+| src/coordenadas.py | Búsqueda por coordenadas (algoritmo 3 de la guía). |
+| src/bandidos.py | Reparto uniforme, UCB1 (algoritmo 4) y Successive Halving (algoritmo 2). |
+| src/cache_oraculo.py | Lectura de la caché del oráculo como matriz de recompensas. |
+| experimentos/exp_exacto.py | Corre el exacto en el subespacio (necesita GPU). |
+| experimentos/exp_coordenadas.py | Corre la búsqueda por coordenadas (necesita GPU). |
+| experimentos/exp_bandidos.py | Uniforme vs UCB1 con B = 100, 200, 400. |
+| experimentos/exp_5_tamanos.py | Experimento de 5 tamaños, n = 2, 4, 6, 8, 10: tiempo y precisión de uniforme, UCB1 y Successive Halving. **Corre sin GPU.** |
+| datos/cache_oraculo.json | Caché real del oráculo (300 respuestas de Qwen3-1.7B) usada en el experimento de 5 tamaños. |
+| resultados/ | CSV de resultados y figura de tiempo contra n. |
 | base/ | Archivos del curso sin modificar: oraculo.py, ayudas.py, datos_visibles.json. |
 
-## Cómo ejecutar en Colab
+## Algoritmos de la guía
 
-1. Abrir el notebook del curso:
-   https://colab.research.google.com/github/DanielMelo404/Proyecto-Oraculo-AyD/blob/main/proyecto_oraculo.ipynb
-2. Elegir GPU T4 y ejecutar la celda 1 del curso. Esperar LISTO y reiniciar.
-3. Subir esta carpeta a Colab, por ejemplo a /content/Entrega_G01.
-4. Ejecutar la celda 2 del curso para cargar el modelo.
-5. Ejecutar la celda 3 del curso para crear el oráculo y dividir los datos.
-6. Agregar la carpeta al path:
+| # | Algoritmo | Estado |
+|---|---|---|
+| 1 | Backtracking con poda | Analizado teóricamente. El oráculo no expone qué reglas cubre cada opción, así que no se puede calcular una cota de poda útil. |
+| 2 | Successive Halving | Implementado. Costo K·n₀·log₂K, independiente de n. |
+| 3 | Búsqueda por coordenadas | Implementado. 1 + m(k−1) = 36 evaluaciones por pasada. |
+| 4 | Reparto de presupuesto | Implementado: uniforme O(B + K) vs UCB1 O(B·K). |
 
-~~~python
+El algoritmo exacto por enumeración es la referencia exacta que la guía pide por separado.
+
+## Cómo reproducir
+
+### Experimento de 5 tamaños (sin GPU, en cualquier computador)
+
+```bash
+pip install matplotlib
+python -m experimentos.exp_5_tamanos datos/cache_oraculo.json
+```
+
+Debe imprimir `R real: 20 x 10 | unos: 14` y una tabla con n = 2, 4, 6, 8, 10. Guarda `resultados/resultados_5_tamanos.csv` y `resultados/figura_tiempo_vs_n_reproducida.png`. Las precisiones y consultas son deterministas; los tiempos en milisegundos dependen del computador.
+
+### Búsqueda con el modelo (Colab con GPU T4)
+
+1. En Colab: Archivo → Subir notebook → `notebook/proyecto_oraculo_G01.ipynb`.
+2. Entorno de ejecución → Cambiar tipo de entorno → T4 GPU.
+3. Ejecutar la celda 1, esperar `LISTO` y reiniciar la sesión.
+4. Ejecutar las celdas 2 (modelo) y 3 (oráculo con caché en Drive).
+5. Celda 4: búsqueda por coordenadas, con tope de 40 configuraciones × 20 instancias y top 3 sobre las 100.
+6. Validación con las 87 instancias y entrega (G01, semana 9).
+
+Para usar los módulos de `src/` y `experimentos/` en Colab, sube esta carpeta y agrégala al path:
+
+```python
 import sys
-sys.path.insert(0, "/content/Entrega_G01")
-~~~
-
-7. Ejecutar la búsqueda por coordenadas:
-
-~~~python
-from src.coordenadas import buscar_coordenadas
-
-resultado = buscar_coordenadas(
-    oraculo,
-    busqueda,
-    n_screen=20,
-    reinicios=2,
-    max_pasadas=2,
-    max_evaluaciones=40,
-)
-print(resultado.mejor_config)
-print(resultado.mejor_precision)
-~~~
-
-8. Para el exacto y los bandidos usar los envoltorios de experimentos/.
-
-## Dependencias
-
-- Python 3.10 o superior (el de Colab).
-- GPU T4 para cargar el modelo.
-- requirements.txt contiene las librerías de Python.
-- open-instruct se clona desde GitHub; la celda 1 del notebook del curso ya lo hace.
-- Los archivos base están en base/ y no se modificaron.
+sys.path.insert(0, "/content/proyecto_ada")
+```
 
 ## Resultados principales
 
-- Búsqueda por coordenadas: 7.0% en 100 preguntas y 6.9% en 87 de validación.
-- Exacto: k=2 0.0% (2 preguntas); k=3 50.0% (1 de 2), con 64 y 486 consultas.
-- Bandidos: uniforme vs UCB1 entre 9% y 11%, sin ganador claro.
-- Successive Halving: 54–76 consultas; 0.05 ms; 10–12.5% en n=8/10.
-
-Se implementaron 3 de los 4 algoritmos de la guía: Successive Halving (2), búsqueda por coordenadas (3) y reparto de presupuesto (4). El backtracking (1) se analiza teóricamente; el exacto por enumeración es la referencia exacta.
+- Búsqueda por coordenadas: (1, 6, 1, 4, 7) con 7.0% en las 100 de búsqueda y 6.9% (6/87) en validación.
+- Exacto: k = 2 → 32 configuraciones, 64 consultas, 715.5 s; k = 3 → 243 configuraciones, 486 consultas, 4 761.9 s.
+- Uniforme vs UCB1: entre 9% y 11%, diferencias dentro del error.
+- Successive Halving: 54–76 consultas y tiempo casi constante; UCB1 crece linealmente con n.
 
 ## Nota sobre los datos
 
-El proyecto usa los datos reales del repo del curso: 100 instancias de búsqueda y 87 de validación. La guía menciona instancias sintéticas; si la profesora las exige, hay que hablarlo antes de la entrega.
+Se usan los datos reales del repositorio del curso (IF-RLVR): 100 instancias de búsqueda y 87 de validación. La guía menciona instancias sintéticas; el experimento de 5 tamaños varía n sobre una matriz real de respuestas cacheadas.
