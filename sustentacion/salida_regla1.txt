@@ -1,0 +1,22 @@
+====================================================================
+SUSTENTACIÓN INDIVIDUAL · PROYECTO ORÁCULO · G01
+Nombre: Miguel Ángel Galvis Torres
+Variante: Eliminación sucesiva (Successive Halving)
+Regla 1: Primera mejora de una ranura dentro de las 20 candidatas
+Estado: ejecución completa
+Configuración devuelta: rol=2, estrategia=0, formato=0, estilo=0, cierre=0
+Temperatura: 0.0
+Precisión sobre las 100 instancias de búsqueda: 10.0% (10/100)
+Alcance: 20 candidatas autorizadas
+Política de la regla 1: primera mejora dentro de las 20 candidatas
+Configuraciones distintas evaluadas sobre 100: 8
+Instancias de la matriz de rondas: 10
+Modelo: Qwen/Qwen3-1.7B | Semilla del oráculo: 1
+Semilla de eliminación: 0 | n0: 1 | eta: 2
+Consultas de las rondas: 76
+Consultas nominales en evaluaciones de 100: 800
+Generaciones nuevas de GPU: 74
+Tiempo de esta corrida: 141.2 s
+Rama: sustentacion-galvis | Revisión: fe676a35d005fd33de3c02f04ee8508d9c7f7673
+Fecha UTC: 2026-12-11T14:24:48+00:00
+====================================================================

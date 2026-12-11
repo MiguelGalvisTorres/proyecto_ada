@@ -1,0 +1,192 @@
+{
+  "regla": 2,
+  "config": {
+    "rol": 1,
+    "estrategia": 0,
+    "formato": 0,
+    "estilo": 0,
+    "cierre": 0,
+    "temperatura": 0.0
+  },
+  "precision_100": 0.09,
+  "aciertos": 9,
+  "n": 100,
+  "candidatas": 20,
+  "alcance": "configuraciones_recibidas",
+  "politica_regla1": null,
+  "configuraciones_evaluadas_100": 2,
+  "instancias_eliminacion": 10,
+  "seed_eliminacion": 0,
+  "semilla_oraculo": 1,
+  "n0": 1,
+  "eta": 2,
+  "consultas_eliminacion": 60,
+  "consultas_evaluacion_100": 200,
+  "consultas_nuevas": 0,
+  "finalistas": [
+    {
+      "arm": 0,
+      "config": {
+        "rol": 0,
+        "estrategia": 0,
+        "formato": 0,
+        "estilo": 0,
+        "cierre": 0,
+        "temperatura": 0.0
+      },
+      "precision_100": 0.08
+    },
+    {
+      "arm": 1,
+      "config": {
+        "rol": 1,
+        "estrategia": 0,
+        "formato": 0,
+        "estilo": 0,
+        "cierre": 0,
+        "temperatura": 0.0
+      },
+      "precision_100": 0.09
+    }
+  ],
+  "rondas": [
+    {
+      "grupo": 1,
+      "ronda": 1,
+      "activos": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "columnas": [
+        6
+      ],
+      "conservados": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        8,
+        9,
+        10,
+        12
+      ],
+      "consultas": 20
+    },
+    {
+      "grupo": 1,
+      "ronda": 2,
+      "activos": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        8,
+        9,
+        10,
+        12
+      ],
+      "columnas": [
+        6,
+        0
+      ],
+      "conservados": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "consultas": 20
+    },
+    {
+      "grupo": 1,
+      "ronda": 3,
+      "activos": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "columnas": [
+        4,
+        8,
+        7,
+        3
+      ],
+      "conservados": [
+        0,
+        1
+      ],
+      "consultas": 20
+    }
+  ],
+  "mejoras": [
+    {
+      "config": {
+        "rol": 1,
+        "estrategia": 0,
+        "formato": 0,
+        "estilo": 0,
+        "cierre": 0,
+        "temperatura": 0.0
+      },
+      "precision_100": 0.09
+    }
+  ],
+  "evaluaciones_100": [
+    {
+      "config": {
+        "rol": 0,
+        "estrategia": 0,
+        "formato": 0,
+        "estilo": 0,
+        "cierre": 0,
+        "temperatura": 0.0
+      },
+      "precision_100": 0.08,
+      "aciertos": 8,
+      "n": 100
+    },
+    {
+      "config": {
+        "rol": 1,
+        "estrategia": 0,
+        "formato": 0,
+        "estilo": 0,
+        "cierre": 0,
+        "temperatura": 0.0
+      },
+      "precision_100": 0.09,
+      "aciertos": 9,
+      "n": 100
+    }
+  ],
+  "segundos": 0.00925784199989721,
+  "modelo": "Qwen/Qwen3-1.7B",
+  "revision_codigo": "fe676a35d005fd33de3c02f04ee8508d9c7f7673",
+  "fecha_utc": "2026-12-11T14:31:44+00:00",
+  "estado": "completa"
+}
