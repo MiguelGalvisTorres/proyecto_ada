@@ -1,0 +1,8 @@
+# Las respuestas del oráculo se conservan en Google Drive.
+cache_oraculo*.json
+oraculo_cache*.json
+
+# Archivos locales generados por Python y Jupyter.
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/

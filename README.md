@@ -6,6 +6,19 @@
 
 **Integrantes:** Miguel Ángel Galvis Torres · Juan Diego Isaza Ramírez
 
+## Sustentación individual · Galvis
+
+Rama **`sustentacion-galvis`**. La función `src/bandidos.py::sucesiva()` recibe
+`regla=1`, `2` o `3`. Las 20 candidatas iniciales autorizadas y las 10 instancias
+de las rondas están fijadas en `datos/experimento_grupal_galvis.json`; la precisión
+final y las mejoras de la regla 1 se calculan sobre las **100 instancias de búsqueda**.
+
+Las [celdas de ejecución, capturas y publicación](sustentacion/guia_individual_miguel.md)
+se añaden al notebook entregado. Reutilizan en Drive la caché ampliada de la grupal.
+Cada corrida completa guarda `sustentacion/salida_reglaN.txt`, su detalle y su captura.
+
+Pruebas locales: `python -B -m unittest discover -s tests -v`.
+
 ## Qué es el proyecto
 
 El proyecto busca una configuración de cinco instrucciones (rol, estrategia, formato, estilo y cierre) para que un modelo de lenguaje cumpla reglas estrictas de formato. Cada ranura tiene 8 opciones, así que hay 8^5 = 32 768 configuraciones. Cada evaluación cuesta tiempo de GPU, de modo que el problema es encontrar una buena configuración gastando pocas consultas.
@@ -30,7 +43,8 @@ El informe formaliza el problema, demuestra su NP-dureza por reducción desde Co
 | experimentos/exp_coordenadas.py | Corre la búsqueda por coordenadas (necesita GPU). |
 | experimentos/exp_bandidos.py | Uniforme vs UCB1 con B = 100, 200, 400. |
 | experimentos/exp_5_tamanos.py | Experimento de 5 tamaños, n = 2, 4, 6, 8, 10: tiempo y precisión de uniforme, UCB1 y Successive Halving. **Corre sin GPU.** |
-| datos/cache_oraculo.json | Caché real del oráculo (300 respuestas de Qwen3-1.7B) usada en el experimento de 5 tamaños. |
+| datos/cache_oraculo.json | Copia local de la caché original de 300 respuestas para reproducir los 5 tamaños. En esta rama se conserva fuera de Git. |
+| datos/experimento_grupal_galvis.json | Identidad y orden de las 20 candidatas originales, IDs de las 10 instancias y parámetros reproducibles. |
 | resultados/ | CSV de resultados y figura de tiempo contra n. |
 | base/ | Archivos del curso sin modificar: oraculo.py, ayudas.py, datos_visibles.json. |
 
@@ -48,6 +62,10 @@ El algoritmo exacto por enumeración es la referencia exacta que la guía pide p
 ## Cómo reproducir
 
 ### Experimento de 5 tamaños (sin GPU, en cualquier computador)
+
+Coloca una copia de la caché **original de 300 respuestas** en
+`datos/cache_oraculo.json` (ignorada por Git). La individual usa la caché ampliada
+de Drive junto con el manifiesto de candidatas para conservar el experimento original.
 
 ```bash
 pip install matplotlib
